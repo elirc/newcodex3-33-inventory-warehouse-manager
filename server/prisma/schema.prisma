@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MovementType {
+  RECEIVE
+  SHIP
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUST
+}
+
+model Product {
+  id           String          @id @default(cuid())
+  sku          String          @unique
+  name         String
+  reorderPoint Int             @default(0)
+  movements    StockMovement[]
+}
+
+model Location {
+  id        String          @id @default(cuid())
+  code      String          @unique
+  name      String
+  movements StockMovement[]
+}
+
+model StockMovement {
+  id          String       @id @default(cuid())
+  productId   String
+  product     Product      @relation(fields: [productId], references: [id])
+  locationId  String
+  location    Location     @relation(fields: [locationId], references: [id])
+  quantity    Int
+  type        MovementType
+  reference   String
+  createdById String
+  createdAt   DateTime     @default(now())
+
+  @@index([productId, locationId])
+}
+
+model PurchaseOrder {
+  id         String   @id @default(cuid())
+  supplier   String
+  status     String
+  lines      Json
+  receivedAt DateTime?
+  createdAt  DateTime @default(now())
+}
